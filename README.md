@@ -1,8 +1,10 @@
 # IKEMEN GO Stage Manager
 
-一个用于 Windows 的 IKEMEN GO 场景管理器。按实机预览挑选场景，检查缺失的音乐和素材，启动 AI 试玩，并把勾选结果保存到游戏名单。界面为简体中文。
+按实机画面挑选 IKEMEN GO 场景，检查缺失的音乐和素材，一键启动 AI 试玩。保存前自动备份 `data/select.def`。
 
 **[下载 Windows x64 测试版](https://github.com/rozweloswald-netizen/ikemen-go-stage-manager/releases/download/v0.9.0-beta.1/StageManager.exe)** · [查看版本说明和校验值](https://github.com/rozweloswald-netizen/ikemen-go-stage-manager/releases/tag/v0.9.0-beta.1)
+
+![场景管理器主界面。用实机缩略图浏览场景，查看音乐和宽高比，勾选或直接试玩。](docs/images/stage-library.webp)
 
 Browse in-game stage previews, launch AI matches and edit the `[ExtraStages]` section of `data/select.def` with automatic backups. This Windows x64 beta has a Simplified Chinese interface and requires the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8).
 
@@ -10,9 +12,24 @@ Browse in-game stage previews, launch AI matches and edit the `[ExtraStages]` se
 
 1. 准备 Windows x64、[.NET 8 桌面运行时（x64）](https://dotnet.microsoft.com/zh-cn/download/dotnet/8) 和能正常运行的 IKEMEN GO。首次使用建议先在游戏副本上体验。
 2. 双击 `StageManager.exe`，选择同时包含 `Ikemen_GO.exe`、`data/select.def` 和 `stages/` 的游戏根目录。将管理器放在引擎旁时会直接打开该目录。窗口标题会显示当前目录。
-3. 点「补齐预览」生成实机图，截图期间保持游戏窗口可见。也可以直接浏览名单。点「试玩」可用当前场景启动一局 AI 对战。
-4. 点卡片看大图，用左右方向键切换，空格勾选或取消，Esc 回到列表。按 Ctrl + F 搜索名称、别名、作者、路径或音乐。全选、取消和反选只作用于当前结果。
-5. 在「待应用」里核对更改，按 Ctrl + S 或点「保存并应用」，确认目标文件。重新启动游戏后生效。保存前会自动备份，可从「历史备份」恢复。
+3. 点「补齐预览」生成实机图，截图期间保持游戏窗口可见。点「试玩」可在所选场景启动一局 AI 对战，未启用的场景也能试玩。
+
+## 看图挑场景
+
+| 大图浏览 · Preview | 筛选与勾选 · Filter |
+| --- | --- |
+| [![City Dusk View 大图预览，下方显示作者、音乐路径和试玩按钮](docs/images/stage-preview.webp)](docs/images/stage-preview.webp) | [![按 Excahm 文件夹和 16∶9 宽屏筛选出 8 张场景，橙色边框标出 4 张有改动的场景](docs/images/stage-filter.webp)](docs/images/stage-filter.webp) |
+| 点击缩略图看大图。用 <kbd>←</kbd> <kbd>→</kbd> 切换，按 <kbd>空格</kbd> 勾选或取消，按 <kbd>Esc</kbd> 返回。 | 用 <kbd>Ctrl</kbd> + <kbd>F</kbd> 搜索名称、别名、作者、路径或音乐。全选、取消和反选只作用于筛选结果。 |
+
+### 保存前核对改动
+
+点「待应用」会清除筛选，集中显示所有改动。下图中有两张场景将停用，两张将启用。停用的场景仍保留在磁盘上。
+
+![待应用列表。四张卡片分别标明将停用或将启用，底部显示改动数量和保存按钮。](docs/images/pending-changes.webp)
+
+按 <kbd>Ctrl</kbd> + <kbd>S</kbd> 或点「保存并应用」，核对目标文件后确认。重新启动游戏后生效。保存前可以「撤销更改」，保存后可从「历史备份」恢复。
+
+> 截图来自 v0.9.0-beta.1 的演示名单，部分场景使用了自定义别名。画面中的场景由 Alice、beterhans、EXShadow、Excahm、Vogel 和 Yzan 等作者制作，下载包不含场景素材。
 
 ## 名单和兼容范围
 
@@ -40,4 +57,4 @@ dotnet publish .\src\StageManager.csproj -c Release -o .\publish
 dotnet run --project .\src\StageManager.csproj --property:QA=true -- --test
 ```
 
-项目仅包含管理器代码和图标。游戏引擎、场景、人物及音乐由使用者自行准备。
+游戏引擎、场景、人物及音乐由使用者自行准备。
