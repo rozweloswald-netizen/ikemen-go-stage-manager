@@ -1,0 +1,14 @@
+bin/
+obj/
+publish/
+artifacts/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+*.tmp
+ikemen_stage_manager/
+stage_manager/
+Thumbs.db
+Desktop.ini

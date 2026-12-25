@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <OutputType Condition="'$(QA)' == 'true'">Exe</OutputType>
+    <DisableWinExeOutputInference Condition="'$(QA)' == 'true'">true</DisableWinExeOutputInference>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>StageManager</AssemblyName>
+    <Product>IKEMEN GO Stage Manager</Product>
+    <Version>0.9.0-beta.1</Version>
+    <ApplicationIcon>StageManager.ico</ApplicationIcon>
+    <RootNamespace>Stages</RootNamespace>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DefineConstants Condition="'$(QA)' == 'true'">$(DefineConstants);QA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup><EmbeddedResource Include="capture.lua" LogicalName="capture.lua" /></ItemGroup>
+  <ItemGroup Condition="'$(QA)' == 'true'">
+    <Compile Include="../tests/Checks.cs" Link="Checks.cs" />
+  </ItemGroup>
+</Project>
