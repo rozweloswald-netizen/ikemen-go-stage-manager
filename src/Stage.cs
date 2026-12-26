@@ -33,6 +33,8 @@ public sealed class Stage : INotifyPropertyChanged
     public static Stage Missing(string id)=>new(){Id=id,Name=Path.GetFileNameWithoutExtension(id),Error="已列入名单，但找不到有效的场景 DEF"};
     public string CaptureError => File.Exists(ErrorFile) ? File.ReadAllText(ErrorFile) : "";
     public bool Bad => Error.Length!=0 || File.Exists(ErrorFile);
+    public bool CanApply => Error.Length==0 && File.Exists(Id) && (Spr=="" || File.Exists(Spr)) &&
+        (Model=="" || File.Exists(Model)) && (WasOn || !File.Exists(ErrorFile));
     public bool Ready => File.Exists(Preview) && File.Exists(Thumb) && new FileInfo(Preview).Length>0 && new FileInfo(Thumb).Length>0;
     public bool NeedsCapture => Error.Length==0 && (!Ready || new[]{Id,Spr,Model}.Where(File.Exists).Any(p=>File.GetLastWriteTimeUtc(p)>File.GetLastWriteTimeUtc(Preview)));
     string Model = "";

@@ -66,7 +66,7 @@ sealed class Roster
         var selected = all.Where(s => s.Selected).ToList();
         if (selected.Count == 0) throw new InvalidOperationException("请至少保留一张场景。");
         foreach (var s in selected) {
-            if (s.Error != "" || !File.Exists(s.Id) || (s.Spr != "" && !File.Exists(s.Spr)) || (!s.WasOn && s.Bad))
+            if (!s.CanApply)
                 throw new InvalidOperationException("场景异常，请检查后重试或取消勾选。\n" + s.Id + "\n" + s.Error + s.CaptureError);
         }
         var enabled = selected.Select(s => s.Id).ToHashSet(Stage.Paths);

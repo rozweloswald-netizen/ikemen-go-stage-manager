@@ -141,7 +141,7 @@ public partial class Manager : Window
         CheckedCount.Text=on.ToString();Total.Text="/ "+all.Count+" 张";
         Summary.Text=Dirty?$"将启用 {add} 张，停用 {remove} 张":"当前名单  ·  "+Roster.FileName;
         Tip.Text=on==0?"请至少保留一张场景。":roster.Unmanaged>0?$"有 {roster.Unmanaged} 行未识别，保存时将原样保留。":Dirty?"保存时自动备份名单，重启游戏后生效。":"点击图片查看大图，勾选或取消后保存。";
-        SaveBtn.IsEnabled=Dirty&&on>0 && cancel==null;Undo.IsEnabled=Dirty;
+        SaveBtn.IsEnabled=Dirty&&on>0 && cancel==null;Undo.IsEnabled=Dirty;PresetsBtn.IsEnabled=cancel==null;
     }
     void SetStage(Stage s,bool state)
     {
@@ -150,7 +150,12 @@ public partial class Manager : Window
     }
     void ToggleCard(object sender,RoutedEventArgs e)
     {
-        var b=(CheckBox)sender;var s=(Stage)b.DataContext;SetStage(s,!s.Selected);s.Notify(nameof(Stage.Selected));Refresh(true);
+        // Ignore updates from binding, including recycled cards and preset changes.
+        var box=(CheckBox)sender;
+        if(box.DataContext is not Stage s || box.IsChecked is not bool state || s.Selected==state)return;
+        SetStage(s,state);
+        if(s.Selected!=state)box.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateTarget();
+        Refresh(true);
     }
     void Bulk(Func<Stage,bool> check)
     {
@@ -188,10 +193,15 @@ public partial class Manager : Window
     }
     void Keys(object sender,KeyEventArgs e)
     {
+        if(PresetPanel.IsVisible) {
+            if(e.Key==Key.Escape){ClosePresets(sender,e);e.Handled=true;}
+            return;
+        }
         if(Previewing) {
             e.Handled=true;
             switch(e.Key){case Key.Left:Step(-1);break;case Key.Right:Step(1);break;case Key.Space:if(!e.IsRepeat)ToggleBig(sender,e);break;case Key.Escape:ClosePreview(sender,e);break;default:e.Handled=false;break;}
         } else if(Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.F){Search.Focus();Search.SelectAll();e.Handled=true;}
+        else if(Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Shift) && e.Key==Key.S){OpenPresets(sender,e);e.Handled=true;}
         else if(Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.S && SaveBtn.IsEnabled){Save(sender,e);e.Handled=true;}
         else if(e.Key==Key.Escape&&Search.IsKeyboardFocused){Search.Clear();Keyboard.ClearFocus();e.Handled=true;}
     }
@@ -286,7 +296,7 @@ public partial class Manager : Window
     void ClosingWindow(object? sender,CancelEventArgs e)
     {
         if(cancel!=null){e.Cancel=true;cancel.Cancel();Tip.Text="正在停止截图，稍后即可关闭。";return;}
-        if(Dirty&&!Confirm("本次勾选还没有保存。放弃更改并退出吗？","退出场景管理器")){e.Cancel=true;return;}
+        if(Dirty&&!Confirm("当前勾选尚未应用到游戏。退出会放弃未应用的勾选，已保存的预设会保留。\n\n确认退出吗？","退出场景管理器")){e.Cancel=true;return;}
         if(prefs.Zoom!=(int)SizeControl.Value)SavePrefs();
     }
 }

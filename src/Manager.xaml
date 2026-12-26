@@ -27,7 +27,7 @@
         </StackPanel>
        </Border>
       </Grid>
-      <CheckBox VerticalAlignment="Top" HorizontalAlignment="Left" Margin="11,11,0,0" IsChecked="{Binding Selected,Mode=OneWay}" Click="ToggleCard" ToolTip="勾选后点保存并应用" AutomationProperties.Name="{Binding Title}"/>
+       <CheckBox VerticalAlignment="Top" HorizontalAlignment="Left" Margin="11,11,0,0" IsChecked="{Binding Selected,Mode=OneWay}" Checked="ToggleCard" Unchecked="ToggleCard" ToolTip="勾选后可保存预设或应用到游戏" AutomationProperties.Name="{Binding Title}"/>
       <Grid Grid.Row="1" Margin="12,0,9,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <StackPanel VerticalAlignment="Center" ToolTip="{Binding Hint}" Margin="0,0,4,0" Cursor="Hand" MouseLeftButtonUp="OpenCard">
         <TextBlock Text="{Binding Title}" FontSize="14" Foreground="{StaticResource Ink}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -114,8 +114,11 @@
    <Border Grid.Row="4" x:Name="ProgressBox" Visibility="Collapsed" Background="#213442" Padding="26,8"><DockPanel><Button DockPanel.Dock="Right" Click="CancelCapture" Content="停止截图"/><TextBlock x:Name="ProgressLabel"/></DockPanel></Border>
    <Border Grid.Row="5" Padding="26,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Background="#161F2A">
     <DockPanel>
-     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-      <Button x:Name="Undo" Style="{StaticResource Flat}" Click="UndoAll" Content="撤销更改" Margin="0,0,14,0"/>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+       <Button x:Name="PresetsBtn" Click="OpenPresets" Margin="0,0,12,0" ToolTip="保存当前全部勾选或载入其他组合  ·  Ctrl + Shift + S">
+        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8F1;" Margin="0,0,7,0" Foreground="{StaticResource Accent}"/><TextBlock Text="场景预设"/></StackPanel>
+       </Button>
+       <Button x:Name="Undo" Style="{StaticResource Flat}" Click="UndoAll" Content="撤销更改" Margin="0,0,14,0"/>
       <Button x:Name="SaveBtn" Style="{StaticResource Primary}" Click="Save" Content="保存并应用"/>
      </StackPanel>
      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
@@ -123,11 +126,79 @@
       <TextBlock x:Name="Total" Foreground="{StaticResource Muted}" FontSize="14"/>
       <Border Background="#394555" Height="22" Width="1" Margin="19,0"/>
      </StackPanel>
-     <StackPanel VerticalAlignment="Center"><TextBlock x:Name="Summary" FontSize="14" FontWeight="SemiBold"/><TextBlock x:Name="Tip" Margin="0,3,0,0" Foreground="{StaticResource Muted}" FontSize="12"/></StackPanel>
+      <StackPanel VerticalAlignment="Center"><TextBlock x:Name="Summary" FontSize="14" FontWeight="SemiBold"/><TextBlock x:Name="Tip" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Margin="0,3,0,0" Foreground="{StaticResource Muted}" FontSize="12"/></StackPanel>
     </DockPanel>
    </Border>
   </Grid>
-  <Grid x:Name="Lightbox" Visibility="Collapsed" Background="#F9080D14" Focusable="True">
+   <Grid x:Name="PresetPanel" Visibility="Collapsed" Background="#BB060B12" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
+    <Border Width="710" MaxHeight="548" Margin="20,10" VerticalAlignment="Center" Background="#151C27" BorderBrush="#39495A" BorderThickness="1" CornerRadius="14" Padding="24,20">
+     <Grid>
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+       <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" x:Name="ClosePresetsBtn" Click="ClosePresets" Style="{StaticResource Flat}" Content="关闭   Esc"/>
+       <TextBlock Style="{StaticResource Icon}" Text="&#xE8F1;" Foreground="{StaticResource Accent}" FontSize="21" Margin="0,0,10,0"/>
+       <TextBlock Text="场景预设" FontSize="21" FontWeight="Bold"/>
+      </DockPanel>
+      <TextBlock Grid.Row="1" x:Name="PresetInfo" Foreground="{StaticResource Muted}" Margin="0,12,0,10"/>
+      <DockPanel Grid.Row="2">
+       <Button DockPanel.Dock="Right" Margin="12,0,0,0" x:Name="CreatePresetBtn" Click="CreatePreset" Content="保存为预设" Style="{StaticResource Primary}"/>
+       <Grid>
+        <TextBox x:Name="PresetName" Height="40" MaxLength="{x:Static local:PresetStore.MaxNameLength}" AutomationProperties.Name="新预设名称" TextChanged="PresetNameChanged" KeyDown="PresetNameKey"/>
+        <TextBlock Text="输入新预设名称，例如「日常对战」" Margin="12,0" Foreground="{StaticResource Muted}" IsHitTestVisible="False">
+         <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=PresetName}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+         </Style></TextBlock.Style>
+        </TextBlock>
+       </Grid>
+      </DockPanel>
+      <DockPanel Grid.Row="3" Margin="0,20,0,10">
+       <TextBlock x:Name="PresetCount" FontWeight="SemiBold" FontSize="14"/>
+       <TextBlock x:Name="PresetMessage" Margin="16,0,0,0" Foreground="{StaticResource Accent}" HorizontalAlignment="Right"/>
+      </DockPanel>
+      <Grid Grid.Row="4" MinHeight="116">
+       <TextBlock x:Name="EmptyPresets" HorizontalAlignment="Center" Foreground="{StaticResource Muted}" Text="还没有预设。选好场景后，为这套组合起个名字吧。"/>
+       <ScrollViewer x:Name="PresetScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <ItemsControl x:Name="PresetList">
+         <ItemsControl.ItemTemplate>
+          <DataTemplate>
+           <Border Background="{StaticResource Panel}" CornerRadius="9" BorderThickness="1" BorderBrush="{StaticResource Line}" Padding="10" Margin="0,0,4,7">
+            <Grid>
+             <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+             <Border Background="{StaticResource Base}" Height="48" CornerRadius="5">
+              <Grid>
+               <TextBlock Style="{StaticResource Icon}" Text="&#xE91B;" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
+               <Border CornerRadius="5"><Border.Background><ImageBrush ImageSource="{Binding Sample.Picture}" Stretch="UniformToFill"/></Border.Background></Border>
+              </Grid>
+             </Border>
+             <StackPanel Grid.Column="1" Margin="13,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Preset.Name}" ToolTip="{Binding Preset.Name}" FontSize="15" FontWeight="SemiBold"/>
+              <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+               <TextBlock Text="{Binding Preset.Stages.Length,StringFormat={}{0} 张场景}" Foreground="{StaticResource Muted}" FontSize="12"/>
+               <TextBlock Text="与当前勾选一致" Foreground="{StaticResource Accent}" FontSize="12" Margin="10,0,0,0" Visibility="{Binding Matches,Converter={StaticResource Show}}"/>
+              </StackPanel>
+             </StackPanel>
+             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+              <Button Style="{StaticResource Flat}" Content="重命名" Click="RenamePreset"/>
+              <Button Style="{StaticResource Flat}" Content="覆盖" Click="OverwritePreset" ToolTip="用当前全部勾选替换这套预设" IsEnabled="{Binding CanOverwrite}"/>
+              <Button Style="{StaticResource Flat}" Content="删除" Click="DeletePreset" Foreground="#F4A7A7"/>
+              <Button x:Name="LoadPresetBtn" Content="载入" Click="LoadPreset" Margin="10,0,0,0" Foreground="{StaticResource Accent}" Background="#203C3A" BorderBrush="#32645A" Padding="18,0" ToolTip="替换当前全部勾选，稍后可继续调整"/>
+             </StackPanel>
+            </Grid>
+           </Border>
+          </DataTemplate>
+         </ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </ScrollViewer>
+      </Grid>
+      <TextBlock Grid.Row="5" Margin="0,12,0,0" Foreground="{StaticResource Muted}" Text="载入会替换当前勾选。只有点击「保存并应用」后，游戏名单才会更新。"/>
+     </Grid>
+    </Border>
+   </Grid>
+   <Grid x:Name="Lightbox" Visibility="Collapsed" Background="#F9080D14" Focusable="True">
    <Grid.RowDefinitions><RowDefinition Height="72"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <DockPanel Margin="26,0">
     <Button DockPanel.Dock="Right" Click="ClosePreview" Content="关闭   Esc"/>

@@ -1,18 +1,30 @@
 # IKEMEN GO Stage Manager
 
-按实机画面挑选 IKEMEN GO 场景，检查缺失的音乐和素材，一键启动 AI 试玩。保存前自动备份 `data/select.def`。
+按实机画面挑选 IKEMEN GO 场景，把喜欢的组合保存为预设，随时切换。支持检查音乐和素材、一键 AI 试玩，写入游戏前会自动备份 `data/select.def`。
 
-**[下载 Windows x64 测试版](https://github.com/rozweloswald-netizen/ikemen-go-stage-manager/releases/download/v0.9.0-beta.1/StageManager.exe)** · [查看版本说明和校验值](https://github.com/rozweloswald-netizen/ikemen-go-stage-manager/releases/tag/v0.9.0-beta.1)
+**[下载 Windows x64 测试版 v0.9.0-beta.2](https://github.com/rozweloswald-netizen/ikemen-go-stage-manager/releases/download/v0.9.0-beta.2/StageManager.exe)** · [查看版本说明和校验值](https://github.com/rozweloswald-netizen/ikemen-go-stage-manager/releases/tag/v0.9.0-beta.2)
 
 ![场景管理器主界面。用实机缩略图浏览场景，查看音乐和宽高比，勾选或直接试玩。](docs/images/stage-library.webp)
 
-Browse in-game stage previews, launch AI matches and edit the `[ExtraStages]` section of `data/select.def` with automatic backups. This Windows x64 beta has a Simplified Chinese interface and requires the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8).
+Browse in-game previews, save named stage presets and launch AI matches. Loading a preset changes the checkboxes only. Use Ctrl + S to review and apply the selection with an automatic backup. This Windows x64 beta has a Simplified Chinese interface and requires the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8).
 
 ## 快速开始
 
 1. 准备 Windows x64、[.NET 8 桌面运行时（x64）](https://dotnet.microsoft.com/zh-cn/download/dotnet/8) 和能正常运行的 IKEMEN GO。首次使用建议先在游戏副本上体验。
 2. 双击 `StageManager.exe`，选择同时包含 `Ikemen_GO.exe`、`data/select.def` 和 `stages/` 的游戏根目录。将管理器放在引擎旁时会直接打开该目录。窗口标题会显示当前目录。
 3. 点「补齐预览」生成实机图，截图期间保持游戏窗口可见。点「试玩」可在所选场景启动一局 AI 对战，未启用的场景也能试玩。
+
+## 保存与切换场景预设
+
+1. 勾选第一套场景，点底部的「场景预设」或按 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>。输入「日常对战」，点「保存为预设」或按回车。即使刚打开管理器、还没改动名单，也能直接保存。
+2. 关闭面板，调整勾选，再用另一个名字保存，例如「宽屏精选」。每套预设都会记住**当前全部勾选**，包括被筛选隐藏的场景和还未应用的改动。
+3. 想换一套时，点预设旁的「载入」。管理器会替换当前勾选，清除筛选并显示「已启用」。可以继续调整，或在「待应用」里核对差异。**点「保存并应用」才会写入游戏名单。**
+
+![场景预设面板，可保存当前勾选，查看各套场景的数量，载入、重命名、覆盖或删除已有预设。](docs/images/stage-presets.webp)
+
+「覆盖」用当前全部勾选更新一套预设。载入后再手动调整，不会自动覆盖它。删除预设会保留当前勾选、游戏名单和地图文件。
+
+预设按场景 DEF 相对路径匹配，修改别名不影响载入。遇到缺失或异常的场景时，可以取消或跳过，原预设保持完整。如果整套都不可用，当前勾选会保留。
 
 ## 看图挑场景
 
@@ -29,7 +41,7 @@ Browse in-game stage previews, launch AI matches and edit the `[ExtraStages]` se
 
 按 <kbd>Ctrl</kbd> + <kbd>S</kbd> 或点「保存并应用」，核对目标文件后确认。重新启动游戏后生效。保存前可以「撤销更改」，保存后可从「历史备份」恢复。
 
-> 截图来自 v0.9.0-beta.1 的演示名单，部分场景使用了自定义别名。画面中的场景由 Alice、beterhans、EXShadow、Excahm、Vogel 和 Yzan 等作者制作，下载包不含场景素材。
+> 截图使用演示名单，部分场景使用了自定义别名。画面中的场景由 Alice、beterhans、EXShadow、Excahm、Vogel 和 Yzan 等作者制作，下载包不含场景素材。
 
 ## 名单和兼容范围
 
@@ -41,7 +53,15 @@ Browse in-game stage previews, launch AI matches and edit the `[ExtraStages]` se
 
 ## 数据位置
 
-程序在选定游戏目录下使用 `ikemen_stage_manager/`。`previews/` 和 `thumbnails/` 存放预览图，`settings.json` 保存别名、角色和缩放选项，`errors/` 保存截图错误。`backups/` 下每份备份都是写入前的完整 `select.def`，恢复时只替换当前文件的 `[ExtraStages]` 段。请保留需要的备份。
+程序在选定游戏目录下使用 `ikemen_stage_manager/`，每个游戏目录的预设相互独立。
+
+| 文件或目录 | 内容 |
+| --- | --- |
+| `presets.json` | 预设名称和场景相对路径。迁移时请一并保留此文件和对应的场景目录结构。 |
+| `settings.json` | 别名、试玩角色和缩放选项。 |
+| `previews/`、`thumbnails/` | 实机预览和缩略图。 |
+| `errors/` | 截图错误记录。 |
+| `backups/` | 写入前的完整 `select.def`。恢复时只替换当前文件的 `[ExtraStages]` 段。 |
 
 ## 从源码构建
 

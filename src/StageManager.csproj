@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>StageManager</AssemblyName>
     <Product>IKEMEN GO Stage Manager</Product>
-    <Version>0.9.0-beta.1</Version>
+    <Version>0.9.0-beta.2</Version>
     <ApplicationIcon>StageManager.ico</ApplicationIcon>
     <RootNamespace>Stages</RootNamespace>
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>

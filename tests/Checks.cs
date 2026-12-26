@@ -102,6 +102,12 @@ public partial class Manager
     void VerifyUI()
     {
         Check(FindChild<CheckBox>(GridList)?.IsChecked == true && !SaveBtn.IsEnabled, "startup state");
+        var card = FindChild<CheckBox>(GridList)!;
+        var toggle = (System.Windows.Automation.Provider.IToggleProvider)new System.Windows.Automation.Peers.CheckBoxAutomationPeer(card);
+        toggle.Toggle();
+        Check(!((Stage)card.DataContext).Selected && Dirty && CheckedCount.Text == "0", "accessible checkbox updates the saved selection");
+        typeof(CheckBox).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(card, null);
+        Check(card.IsChecked == true && !Dirty && CheckedCount.Text == "1", "click and binding stay in sync");
         TabOff.IsChecked = true;
         Check(shown.Count == 2, "disabled filter");
         Search.Text = "Second";
@@ -117,5 +123,104 @@ public partial class Manager
         NoneShown(this, new());
         Check(!SaveBtn.IsEnabled, "empty list blocked in UI");
         UndoAll(this, new());
+        VerifyPresets();
+    }
+
+    void VerifyPresets()
+    {
+        var original = File.ReadAllBytes(Roster.FileName);
+        int backups = Roster.History().Count();
+        var first = all.Single(s => s.Name == "First");
+        var second = all.Single(s => s.Name == "Second");
+        var third = all.Single(s => s.Name == "Third");
+        static bool NoPrompt(string text, string title) => throw new Exception(text);
+
+        PresetsBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(PresetPanel.IsVisible && !Library.IsHitTestVisible && EmptyPresets.IsVisible && !CreatePresetBtn.IsEnabled,
+            "open preset panel without prior data");
+        PresetName.Text = "  日常对战  ";
+        Check(CreatePresetBtn.IsEnabled && !Dirty, "can save already applied selection");
+        CreatePresetBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(presets.Items.Single().Name == "日常对战" && !CreatePresetBtn.IsEnabled, "save and trim preset name");
+        ClosePresets(this, new());
+
+        Search.Text = "Second";
+        AllShown(this, new());
+        Check(shown.Count == 1 && first.Selected && second.Selected && Dirty, "edit in filtered view");
+        OpenPresets(this, new());
+        PresetName.Text = "Match";
+        CreatePreset(this, new());
+        ClosePresets(this, new());
+        var reopened = new PresetStore();
+        Check(reopened.Items.Count == 2 && reopened.Items[0].Matches(PresetStore.Selection(all)),
+            "two persistent presets include hidden and pending selections");
+        Reject<InvalidOperationException>(() => reopened.Save(" match ", all), "case-insensitive name collision");
+        Reject<InvalidOperationException>(() => reopened.Save("   ", all), "blank name");
+        Reject<InvalidOperationException>(() => reopened.Rename(reopened.Items[0], "日常对战"), "duplicate rename");
+        Check(Dirty && SaveBtn.IsEnabled && File.ReadAllBytes(Roster.FileName).SequenceEqual(original), "saving preset leaves pending changes and roster intact");
+
+        OpenPresets(this, new());
+        LoadSelection(presets.Items[1], NoPrompt);
+        Check(!PresetPanel.IsVisible && Library.IsHitTestVisible && TabOn.IsChecked == true && Search.Text == "" &&
+            shown.SequenceEqual([first]) && !Dirty && !SaveBtn.IsEnabled, "exact replace and reset filters");
+        third.Selected = true;
+        OpenPresets(this, new());
+        bool asked = false;
+        LoadSelection(presets.Items[0], (_, _) => { asked = true; return false; });
+        Check(asked && PresetPanel.IsVisible && third.Selected && !second.Selected, "cancel preserves unsaved combination");
+        LoadSelection(presets.Items[0], (_, _) => true);
+        Check(first.Selected && second.Selected && !third.Selected && Dirty && SaveBtn.IsEnabled && shown.Count == 2,
+            "load replaces rather than merging selections");
+        UndoAll(this, new());
+        Check(first.Selected && !second.Selected && !Dirty, "undo loaded combination");
+
+        OpenPresets(this, new());
+        var pair = presets.Items[0];
+        File.Move(second.Id, second.Id + ".moved");
+        LoadSelection(pair, (text, _) => { Check(text.Contains(second.Id), "missing stage named in warning"); return false; });
+        Check(PresetPanel.IsVisible && first.Selected && !second.Selected, "cancel partial load");
+        Reject<InvalidOperationException>(() => LoadSelection(new Preset("Missing", [second.Id]), NoPrompt), "no usable stages leaves selection intact");
+        LoadSelection(pair, (_, _) => true);
+        Check(!Dirty && first.Selected && !second.Selected && new PresetStore().Items[0].Stages.Length == 2, "skip missing without rewriting preset");
+        File.Move(second.Id + ".moved", second.Id);
+        Check(new Preset("Case", [second.Id.ToUpperInvariant()]).Resolve(all).Available.Contains(second.Id), "case-insensitive relative stage identity");
+        Directory.CreateDirectory(Path.GetDirectoryName(second.ErrorFile)!);
+        File.WriteAllText(second.ErrorFile, "fixture");
+        Check(pair.Resolve(all).Unavailable.SequenceEqual([second.Id]), "skip unusable new stage");
+        File.Delete(second.ErrorFile);
+        Check(Roster.History().Count() == backups && File.ReadAllBytes(Roster.FileName).SequenceEqual(original), "preset operations never write roster or backups");
+
+        OpenPresets(this, new());
+        UpdateLayout();
+        var row = (ContentPresenter)PresetList.ItemContainerGenerator.ContainerFromIndex(0);
+        var load = (Button)PresetList.ItemTemplate.FindName("LoadPresetBtn", row);
+        Check(load.IsVisible && PresetScroll.ScrollableWidth == 0, "preset rows rendered");
+        load.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(!PresetPanel.IsVisible && Dirty && second.Selected && SaveBtn.IsEnabled, "load button sets pending changes");
+        string backup = roster.Save(all);
+        Scan();
+        Check(!Dirty && roster.Active.SetEquals(pair.Stages) && File.ReadAllBytes(backup).SequenceEqual(original), "apply loaded preset with original backup");
+        roster.Restore(backup);
+        Scan();
+        Check(!Dirty && File.ReadAllBytes(Roster.FileName).SequenceEqual(original), "normal restore after applying preset");
+        ResetFilters(this, new());
+        NoneShown(this, new());
+        OpenPresets(this, new());
+        Check(!PresetName.IsEnabled && !CreatePresetBtn.IsEnabled, "empty selection can load but cannot save");
+        Reject<InvalidOperationException>(() => presets.Save("empty", all), "empty preset blocked");
+        LoadSelection(presets.Items[1], (_, _) => true);
+
+        var store = new PresetStore();
+        var renamed = store.Rename(store.Items[0], "比赛专用");
+        Check(renamed.Stages.SequenceEqual(pair.Stages), "rename preserves paths");
+        var replaced = store.Save(renamed.Name, all, renamed);
+        Check(new PresetStore().Items.Count == 2 && replaced.Stages.Length == 1, "overwrite only one preset");
+        store.Delete(replaced);
+        Check(new PresetStore().Items.Single().Name == "日常对战", "delete only specified preset");
+        const string broken = "{malformed";
+        File.WriteAllText(PresetStore.FileName, broken);
+        Reject<IOException>(() => store.Save("stale", all), "external preset edits protected");
+        Reject<InvalidDataException>(() => new PresetStore(), "malformed store reported");
+        Check(File.ReadAllText(PresetStore.FileName) == broken && !Directory.EnumerateFiles(Stage.Store, "*.tmp").Any(), "damaged store retained, no temporary files");
     }
 }
